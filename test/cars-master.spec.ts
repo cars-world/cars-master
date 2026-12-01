@@ -13,6 +13,7 @@ import { IoMem } from '@rljson/io';
 
 import { CarsMaster, hello } from '../src/cars-master';
 import { Storage } from '../src/storage';
+import { seedWorld } from '../src/world';
 
 const memStorage = async () => {
   const io = await IoMem.example();
@@ -122,6 +123,73 @@ describe('CarsMaster', () => {
     it('answers 503 without storage', async () => {
       const res = await call(new CarsMaster(), 'POST', '/api/storage/check');
       expect(res.status).toBe(503);
+    });
+  });
+
+  describe('GET /api/preview/…', () => {
+    const seeded = async () => {
+      const storage = await memStorage();
+      await seedWorld(storage.io, {
+        manufacturers: { count: 1, catalogsPerManufacturer: 1 },
+        catalogs: { carsPerCatalog: 3, revisions: { count: 0 } },
+        layers: { parts: false, cad: false, workshops: false },
+      });
+      return new CarsMaster(storage);
+    };
+
+    it('lists the catalogs', async () => {
+      const res = await call(await seeded(), 'GET', '/api/preview/catalogs');
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({
+        catalogs: [
+          {
+            id: 'velora-cars-2026',
+            manufacturer: 'Velora AG',
+            modelYear: '2026',
+            cars: 3,
+          },
+        ],
+      });
+    });
+
+    it('answers the cars of a catalog', async () => {
+      const res = await call(
+        await seeded(),
+        'GET',
+        '/api/preview/catalogs/velora-cars-2026/cars',
+      );
+      expect(res.status).toBe(200);
+      const body = await res.json();
+      expect(body.catalog.id).toBe('velora-cars-2026');
+      expect(body.cars).toHaveLength(3);
+    });
+
+    it('answers 404 for an unknown catalog', async () => {
+      const res = await call(
+        await seeded(),
+        'GET',
+        '/api/preview/catalogs/nope/cars',
+      );
+      expect(res.status).toBe(404);
+    });
+
+    it('answers 503 without storage', async () => {
+      const res = await call(new CarsMaster(), 'GET', '/api/preview/catalogs');
+      expect(res.status).toBe(503);
+    });
+
+    it('answers 500 with the error of the database', async () => {
+      const storage = await memStorage();
+      storage.io.tableExists = async () => {
+        throw new Error('gone');
+      };
+      const res = await call(
+        new CarsMaster(storage),
+        'GET',
+        '/api/preview/catalogs',
+      );
+      expect(res.status).toBe(500);
+      expect(await res.json()).toEqual({ error: 'Error: gone' });
     });
   });
 

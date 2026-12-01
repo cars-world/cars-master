@@ -12,6 +12,7 @@ import {
 } from 'node:http';
 
 import type { Storage } from './storage.ts';
+import { WorldReader } from './world.ts';
 
 /**
  * Returns the greeting of this package.
@@ -31,16 +32,22 @@ export function hello(): string {
  *   storage, so a slow database never restarts the master
  * - `POST /api/storage/check` writes a value into the database and the
  *   blob storage, reads it back and answers what came back
+ * - `GET /api/preview/catalogs` answers `{ catalogs }`, the catalogs of the
+ *   example world in the database
+ * - `GET /api/preview/catalogs/<id>/cars` answers `{ catalog, cars }`, the
+ *   cars of one catalog with their brands and prices
+ *
+ * Every route that needs the storage answers 503 until it is set.
  */
 export class CarsMaster {
   /**
    * Creates the server
-   * @param storage - The database and the blob storage; without them the
-   * storage check answers 503
+   * @param storage - The database and the blob storage; set it later
+   * when it opens after the server listens
    * @param greeting - What `GET /` and `GET /api/hello` answer
    */
   constructor(
-    readonly storage?: Storage,
+    public storage?: Storage,
     readonly greeting: string = hello(),
   ) {}
 
@@ -79,6 +86,19 @@ export class CarsMaster {
       return;
     }
 
+    const cars = /^\/api\/preview\/catalogs\/([^/]+)\/cars$/.exec(path);
+    if (req.method === 'GET' && path === '/api/preview/catalogs') {
+      void this._preview(res, async (reader) => ({
+        catalogs: await reader.catalogs(),
+      }));
+      return;
+    }
+    if (req.method === 'GET' && cars) {
+      const id = decodeURIComponent(cars[1]);
+      void this._preview(res, (reader) => reader.cars(id));
+      return;
+    }
+
     if (req.method === 'GET' && path === '/api/hello') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ lines: this.helloLines() }));
@@ -109,6 +129,34 @@ export class CarsMaster {
       json(check.database && check.blobs ? 200 : 500, check);
     } catch (err) {
       json(500, { variant: this.storage.variant, error: String(err) });
+    }
+  }
+
+  /**
+   * Answers a read of the example world
+   * @param res - The response to write
+   * @param read - Reads the answer; undefined answers 404
+   */
+  private async _preview(
+    res: ServerResponse,
+    read: (reader: WorldReader) => Promise<unknown>,
+  ): Promise<void> {
+    const json = (status: number, body: unknown) => {
+      res.writeHead(status, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(body));
+    };
+
+    if (!this.storage) {
+      json(503, { error: 'no storage' });
+      return;
+    }
+
+    try {
+      const body = await read(new WorldReader(this.storage.io));
+      if (body === undefined) json(404, { error: 'not found' });
+      else json(200, body);
+    } catch (err) {
+      json(500, { error: String(err) });
     }
   }
 

@@ -6,14 +6,16 @@
 
 {
   "name": "@cars-world/cars-master",
-  "summary": "Master data server of the cars example app, instantiated by the instance repos of each side; storage from CARS_STORAGE: dev (SQLite, local files) or azure (Azure SQL, Blob Storage, Entra ID); GET /, /api/hello, /health, POST /api/storage/check; published to GitHub Packages.",
+  "summary": "Master data server of the cars example app, instantiated by the instance repos of each side; storage from CARS_STORAGE: dev (SQLite, local files) or azure (Azure SQL, Blob Storage, Entra ID); listens first, opens the storage with retries, seeds an example car world of @rljson/edge into an empty database; GET /, /api/hello, /health, POST /api/storage/check, GET /api/preview/catalogs[/<id>/cars]; published to GitHub Packages.",
   "domain": [
     "master data of cars",
     "container cars-master, Node, uid 1000",
     "storage variants: io-sqlite-node + bs-fs, io-mssql + bs-azure-blob",
+    "example car world: manufacturers, catalogs, cars with brands and prices",
   ],
   "interfaces": {
     "uses": {
+      "edge": "Edge.generate, EConfig",
       "io-mssql": "IoMssql, DbBasics.prepareDb, entraCfg",
       "bs-azure-blob": "BsAzureBlob.withEntra",
       "io-sqlite-node": "IoSqliteNode",
@@ -23,8 +25,8 @@
     },
     "usedBy": {
       "cars-bff-runtime": "GET /api/hello over HTTP",
-      "cars-origin-master": "start({ name, greeting }), the storage from the environment",
-      "cars-custom-master": "start({ name, greeting }), the storage from the environment",
+      "cars-origin-master": "start({ name, greeting, world }), ready, the storage from the environment",
+      "cars-custom-master": "start({ name, greeting, world }), ready, the storage from the environment",
     },
   },
 }

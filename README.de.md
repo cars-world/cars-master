@@ -50,15 +50,24 @@ await start({
   env: { PORT: '3000', CARS_STORAGE: 'dev', CARS_DATA_DIR: './data' },
   name: 'cars-x-master',
   greeting: 'Hello from cars-x-master',
+  world: { manufacturers: { count: 2, catalogsPerManufacturer: 2 } },
 });
 ```
 
-Ausgabe:
+Er lauscht sofort, öffnet dann den Speicher und schreibt eine
+Beispielwelt von `@rljson/edge` in eine leere Datenbank. Ein Speicher, der
+sich nicht öffnet, wird erneut versucht, zuerst nach 2 s, dann jeweils
+doppelt so lange, bis 30 s. Ausgabe:
 
 ```text
-cars-x-master uses the dev storage
 cars-x-master listens on port 3000
+cars-x-master uses the dev storage
+cars-x-master seeded 2 manufacturers and 8 catalogs
 ```
+
+`ready(server)` löst auf, wenn der Speicher offen und die Welt da ist.
+Ohne `world` gilt `defaultWorldCfg`: zwei Hersteller mit je zwei
+Katalogen, zwei Modelljahre je Katalog, nur Marken und Preise.
 
 | Anfrage | Antwort |
 | ------- | ------- |
@@ -66,6 +75,10 @@ cars-x-master listens on port 3000
 | `GET /api/hello` | `{"lines":["<Gruß>"]}` |
 | `GET /health` | `ok`, solange der Prozess läuft; berührt keinen Speicher |
 | `POST /api/storage/check` | schreibt einen Wert in die Datenbank und den Blob-Speicher und liest ihn zurück: `{"variant","value","database","blobs"}`, 200 oder 500 |
+| `GET /api/preview/catalogs` | `{"catalogs":[{"id","manufacturer","modelYear","cars"}]}` der Beispielwelt |
+| `GET /api/preview/catalogs/<id>/cars` | `{"catalog","cars"}`, jedes Auto mit `brand`, `model`, `bodyType`, `fuel`, `powerKw`, `amount`, `currency`, `validFrom`, `discountPercent`, `taxIncluded`; 404 für eine unbekannte ID |
+
+Jede Route, die den Speicher braucht, antwortet 503, bis er offen ist.
 
 ### Speicher
 
@@ -94,7 +107,9 @@ az acr build --registry crcarsdemo --image cars-master:<version>-<sha> .
 
 ## Grenzen
 
-- Enthält noch keine Stammdaten; nur die Speicherprüfung schreibt
+- Die Beispielwelt wird einmal in eine leere Datenbank geschrieben; eine
+  geänderte `world` ändert eine Datenbank nicht, die schon eine hält
+- Die Vorschau-Routen lesen ohne Zugriffskontrolle; sie lesen nur
 
 ## Dokumentation
 

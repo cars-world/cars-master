@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Listen before the storage opens: `/health` answers at once, the routes
+  that need the storage answer 503 until it is open; a storage that does
+  not open is tried again, from 2 s up to 30 s between attempts;
+  `ready(server)` resolves when it is open
+- Write an example world of `@rljson/edge` 0.0.3 into an empty database:
+  `start({ world })`, `defaultWorldCfg`, `seedWorld`
+- `GET /api/preview/catalogs` and `GET /api/preview/catalogs/<id>/cars`
+  read the catalogs and the cars with brands and prices; `WorldReader`
+  follows the model years along their `base`
 - Start in a dev or a runtime variant, chosen by `CARS_STORAGE`: SQLite
   (`@rljson/io-sqlite-node`) and the local file system (`@rljson/bs-fs`)
   in `CARS_DATA_DIR`, or Azure SQL Database (`@rljson/io-mssql` with
