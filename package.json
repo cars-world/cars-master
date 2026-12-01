@@ -59,6 +59,7 @@
     "@rljson/bs": "0.1.3",
     "@rljson/bs-azure-blob": "0.1.1",
     "@rljson/bs-fs": "0.2.2",
+    "@rljson/edge": "0.0.3",
     "@rljson/io": "0.0.90",
     "@rljson/io-mssql": "0.1.0",
     "@rljson/io-sqlite-node": "1.0.13",

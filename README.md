@@ -50,15 +50,25 @@ await start({
   env: { PORT: '3000', CARS_STORAGE: 'dev', CARS_DATA_DIR: './data' },
   name: 'cars-x-master',
   greeting: 'Hello from cars-x-master',
+  world: { manufacturers: { count: 2, catalogsPerManufacturer: 2 } },
 });
 ```
 
-It prints:
+It listens at once, then opens the storage and writes an example world
+of `@rljson/edge` into an empty database. A storage that does not open
+is tried again, first after 2 s, then twice as long each time, up to
+30 s. It prints:
 
 ```text
-cars-x-master uses the dev storage
 cars-x-master listens on port 3000
+cars-x-master uses the dev storage
+cars-x-master seeded 2 manufacturers and 8 catalogs
 ```
+
+`ready(server)` resolves when the storage is open and the world is
+there. Without `world`, `defaultWorldCfg` applies: two manufacturers
+with two catalogs each, two model years per catalog, brands and prices
+only.
 
 | Request | Answer |
 | ------- | ------ |
@@ -66,6 +76,10 @@ cars-x-master listens on port 3000
 | `GET /api/hello` | `{"lines":["<greeting>"]}` |
 | `GET /health` | `ok` while the process runs; it touches no storage |
 | `POST /api/storage/check` | writes a value into the database and the blob storage, reads it back: `{"variant","value","database","blobs"}`, 200 or 500 |
+| `GET /api/preview/catalogs` | `{"catalogs":[{"id","manufacturer","modelYear","cars"}]}` of the example world |
+| `GET /api/preview/catalogs/<id>/cars` | `{"catalog","cars"}`, every car with `brand`, `model`, `bodyType`, `fuel`, `powerKw`, `amount`, `currency`, `validFrom`, `discountPercent`, `taxIncluded`; 404 for an unknown ID |
+
+Every route that needs the storage answers 503 until the storage is open.
 
 ### Storage
 
@@ -93,7 +107,9 @@ az acr build --registry crcarsdemo --image cars-master:<version>-<sha> .
 
 ## Limitations
 
-- Holds no master data yet; the storage check is the only writer
+- The example world is written once into an empty database; a changed
+  `world` does not change a database that holds one
+- The preview routes read without access control; they are read-only
 
 ## Documentation
 
