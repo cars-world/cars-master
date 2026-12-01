@@ -2,4 +2,4 @@
 // Kept in sync by test/cars_master_version.spec.ts.
 
 /** The version of the `@cars-world/cars-master` package. */
-export const carsMasterVersion = '0.1.0';
+export const carsMasterVersion = '0.2.0';
