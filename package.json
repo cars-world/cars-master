@@ -4,7 +4,7 @@
   "description": "Master data runtime of the cars example app",
   "homepage": "https://github.com/cars-world/cars-master",
   "bugs": "https://github.com/cars-world/cars-master/issues",
-  "private": true,
+  "private": false,
   "license": "MIT",
   "engines": {
     "node": ">=22.14.0"
@@ -18,6 +18,9 @@
   "files": [
     "dist"
   ],
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
   "type": "module",
   "scripts": {
     "build": "pnpm exec vite build && tsc && node scripts/copy-readme-to-dist.js",
@@ -51,5 +54,14 @@
     "vitest": "^5.1.1",
     "vitest-dom": "^0.1.1"
   },
-  "packageManager": "pnpm@10.11.0"
+  "packageManager": "pnpm@10.11.0",
+  "dependencies": {
+    "@rljson/bs": "0.1.3",
+    "@rljson/bs-azure-blob": "0.1.1",
+    "@rljson/bs-fs": "0.2.2",
+    "@rljson/io": "0.0.90",
+    "@rljson/io-mssql": "0.1.0",
+    "@rljson/io-sqlite-node": "1.0.13",
+    "@rljson/rljson": "0.0.91"
+  }
 }

@@ -4,9 +4,21 @@
 // Use of this source code is governed by terms that can be
 // found in the LICENSE file in the root of this package.
 
+import { readFileSync } from 'node:fs';
+import { builtinModules } from 'node:module';
 import { resolve } from 'path';
 import { defineConfig } from 'vite';
 import dts from 'vite-plugin-dts';
+
+// The dependencies are installed with the package, not bundled into it
+const dependencies = Object.keys(
+  JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf8'))
+    .dependencies ?? {},
+);
+const isExternal = (id: string) =>
+  id.startsWith('node:') ||
+  builtinModules.includes(id) ||
+  dependencies.some((dep) => id === dep || id.startsWith(`${dep}/`));
 
 export default defineConfig({
   plugins: [dts({ entryRoot: 'src', include: ['src/**/*'] })],
@@ -21,11 +33,7 @@ export default defineConfig({
       formats: ['es'],
     },
     rollupOptions: {
-      external: [
-        'node:http',
-        'node:net',
-        // Add all peer depencies from package.json here
-      ],
+      external: isExternal,
       output: {
         globals: {},
       },

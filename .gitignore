@@ -42,3 +42,6 @@ ticket.json
 .gg/pnpm_workspace_backup.yaml
 .gg/*
 !.gg/gg.json
+
+# Data of the dev variant
+data/

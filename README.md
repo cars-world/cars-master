@@ -19,40 +19,69 @@ Master data runtime of the cars example app.
 - The cars app keeps its master data in its own domain, apart from sign-in and the browser API
 - The runtime holds the heavy dependencies of that domain; it runs as its own server, the container `cars-master`
 - Other services reach it over HTTP only
-- For now it answers the hello world: `GET /api/hello` and `GET /health`
+- It starts in a dev variant or a runtime variant, chosen by one
+  variable: SQLite and the local file system without any cloud service,
+  or Azure SQL Database and Azure Blob Storage, signed in with Microsoft
+  Entra ID
 
 ## Installation
 
-The package is private and not published to npm. Depend on a tagged
-version of its git repository:
+The package is published to GitHub Packages of the organization
+`cars-world`. Map the scope in `.npmrc` and give pnpm a token that may
+read packages (`read:packages`):
+
+```ini
+@cars-world:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=<token>
+```
 
 ```bash
-pnpm add git+ssh://git@github.com/cars-world/cars-master.git#semver:^0.0.1
+pnpm add @cars-world/cars-master
 ```
 
 ## Usage
 
-```ts
-import { hello } from '@cars-world/cars-master';
+Start a master; an instance passes its name and greeting:
 
-console.log(hello());
+```ts
+import { start } from '@cars-world/cars-master';
+
+await start({
+  env: { PORT: '3000', CARS_STORAGE: 'dev', CARS_DATA_DIR: './data' },
+  name: 'cars-x-master',
+  greeting: 'Hello from cars-x-master',
+});
 ```
 
 It prints:
 
 ```text
-Hello from cars-master
+cars-x-master uses the dev storage
+cars-x-master listens on port 3000
 ```
 
-Start the server:
+| Request | Answer |
+| ------- | ------ |
+| `GET /` | the greeting as text |
+| `GET /api/hello` | `{"lines":["<greeting>"]}` |
+| `GET /health` | `ok` while the process runs; it touches no storage |
+| `POST /api/storage/check` | writes a value into the database and the blob storage, reads it back: `{"variant","value","database","blobs"}`, 200 or 500 |
 
-```ts
-import { start } from '@cars-world/cars-master';
+### Storage
 
-await start({ PORT: '3000' });
-```
+| Variable | Variant | Meaning |
+| -------- | ------- | ------- |
+| `CARS_STORAGE` | both | `dev` (default) or `azure` |
+| `CARS_DATA_DIR` | dev | folder of `cars-master.sqlite` and `blobs/`, `./data` by default |
+| `CARS_SQL_SERVER` | azure | host of the Azure SQL server |
+| `CARS_SQL_DATABASE` | azure | the database, which exists; its identity is `db_owner` |
+| `CARS_BLOB_URL` | azure | URL of the storage account |
+| `CARS_BLOB_CONTAINER` | azure | the container |
+| `AZURE_CLIENT_ID` | azure | client ID of the workload identity, set by AKS |
 
-`GET /api/hello` then answers `{"lines":["Hello from cars-master"]}`.
+The runtime variant prepares its schema `cars` with `DbBasics.prepareDb`
+of `@rljson/io-mssql` and stores blobs with `BsAzureBlob` of
+`@rljson/bs-azure-blob`; the dev variant uses `IoSqliteNode` and `BsFs`.
 
 ## Container
 
@@ -64,7 +93,7 @@ az acr build --registry crcarsdemo --image cars-master:<version>-<sha> .
 
 ## Limitations
 
-- Holds no master data yet, only the greeting
+- Holds no master data yet; the storage check is the only writer
 
 ## Documentation
 

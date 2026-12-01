@@ -11,6 +11,8 @@ import {
   ServerResponse,
 } from 'node:http';
 
+import type { Storage } from './storage.ts';
+
 /**
  * Returns the greeting of this package.
  * @returns The line "Hello from cars-master"
@@ -23,10 +25,25 @@ export function hello(): string {
 /**
  * The master data server.
  *
+ * - `GET /` answers its greeting as text
  * - `GET /api/hello` answers `{ lines: string[] }` with its greeting
- * - `GET /health` answers `ok`
+ * - `GET /health` answers `ok` as long as the process runs; it touches no
+ *   storage, so a slow database never restarts the master
+ * - `POST /api/storage/check` writes a value into the database and the
+ *   blob storage, reads it back and answers what came back
  */
 export class CarsMaster {
+  /**
+   * Creates the server
+   * @param storage - The database and the blob storage; without them the
+   * storage check answers 503
+   * @param greeting - What `GET /` and `GET /api/hello` answer
+   */
+  constructor(
+    readonly storage?: Storage,
+    readonly greeting: string = hello(),
+  ) {}
+
   /** Example instance for test purposes */
   static get example(): CarsMaster {
     return new CarsMaster();
@@ -34,7 +51,7 @@ export class CarsMaster {
 
   /** The lines `GET /api/hello` answers */
   helloLines(): string[] {
-    return [hello()];
+    return [this.greeting];
   }
 
   /**
@@ -51,6 +68,17 @@ export class CarsMaster {
       return;
     }
 
+    if (req.method === 'GET' && path === '/') {
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end(this.greeting);
+      return;
+    }
+
+    if (req.method === 'POST' && path === '/api/storage/check') {
+      void this._checkStorage(res);
+      return;
+    }
+
     if (req.method === 'GET' && path === '/api/hello') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ lines: this.helloLines() }));
@@ -59,6 +87,29 @@ export class CarsMaster {
 
     res.writeHead(404, { 'Content-Type': 'text/plain' });
     res.end('not found');
+  }
+
+  /**
+   * Answers the storage check
+   * @param res - The response to write
+   */
+  private async _checkStorage(res: ServerResponse): Promise<void> {
+    const json = (status: number, body: unknown) => {
+      res.writeHead(status, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(body));
+    };
+
+    if (!this.storage) {
+      json(503, { error: 'no storage' });
+      return;
+    }
+
+    try {
+      const check = await this.storage.check();
+      json(check.database && check.blobs ? 200 : 500, check);
+    } catch (err) {
+      json(500, { variant: this.storage.variant, error: String(err) });
+    }
   }
 
   /**
