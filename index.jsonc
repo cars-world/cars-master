@@ -6,15 +6,25 @@
 
 {
   "name": "@cars-world/cars-master",
-  "summary": "Master data server of the cars example app; so far an HTTP server with GET /api/hello (its greeting) and GET /health; runs as the container cars-master.",
+  "summary": "Master data server of the cars example app, instantiated by the instance repos of each side; storage from CARS_STORAGE: dev (SQLite, local files) or azure (Azure SQL, Blob Storage, Entra ID); GET /, /api/hello, /health, POST /api/storage/check; published to GitHub Packages.",
   "domain": [
     "master data of cars",
     "container cars-master, Node, uid 1000",
+    "storage variants: io-sqlite-node + bs-fs, io-mssql + bs-azure-blob",
   ],
   "interfaces": {
-    "uses": {},
+    "uses": {
+      "io-mssql": "IoMssql, DbBasics.prepareDb, entraCfg",
+      "bs-azure-blob": "BsAzureBlob.withEntra",
+      "io-sqlite-node": "IoSqliteNode",
+      "bs-fs": "BsFs",
+      "io": "Io, IoMem (tests)",
+      "bs": "Bs, BsMem (tests)",
+    },
     "usedBy": {
       "cars-bff-runtime": "GET /api/hello over HTTP",
+      "cars-origin-master": "start({ name, greeting }), the storage from the environment",
+      "cars-custom-master": "start({ name, greeting }), the storage from the environment",
     },
   },
 }

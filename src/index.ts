@@ -6,3 +6,20 @@
 
 export { CarsMaster, hello } from './cars-master.ts';
 export { defaultPort, start } from './start.ts';
+export type { StartOptions } from './start.ts';
+export {
+  azureBs,
+  checkTableCfg,
+  openStorage,
+  sqlSchema,
+  Storage,
+  storageCfg,
+} from './storage.ts';
+export type {
+  AzureStorageCfg,
+  DevStorageCfg,
+  Env,
+  MakeAzureBs,
+  StorageCfg,
+  StorageCheck,
+} from './storage.ts';

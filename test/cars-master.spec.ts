@@ -8,7 +8,17 @@ import { Server } from 'node:http';
 import { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { BsMem } from '@rljson/bs';
+import { IoMem } from '@rljson/io';
+
 import { CarsMaster, hello } from '../src/cars-master';
+import { Storage } from '../src/storage';
+
+const memStorage = async () => {
+  const io = await IoMem.example();
+  await io.init();
+  return new Storage('dev', io, new BsMem());
+};
 
 describe('CarsMaster', () => {
   let server: Server | undefined;
@@ -47,11 +57,71 @@ describe('CarsMaster', () => {
     });
   });
 
+  describe('GET /', () => {
+    it('answers the greeting as text', async () => {
+      const res = await call(new CarsMaster(undefined, 'Hi'), 'GET', '/');
+      expect(res.status).toBe(200);
+      expect(await res.text()).toBe('Hi');
+    });
+  });
+
   describe('GET /health', () => {
     it('answers ok', async () => {
       const res = await call(new CarsMaster(), 'GET', '/health');
       expect(res.status).toBe(200);
       expect(await res.text()).toBe('ok');
+    });
+  });
+
+  describe('POST /api/storage/check', () => {
+    it('answers what came back from the storage', async () => {
+      const master = new CarsMaster(await memStorage());
+      const res = await call(master, 'POST', '/api/storage/check');
+      expect(res.status).toBe(200);
+      expect(await res.json()).toMatchObject({
+        variant: 'dev',
+        database: true,
+        blobs: true,
+      });
+    });
+
+    it('answers 500 when a value does not come back', async () => {
+      const storage = await memStorage();
+      storage.check = async () => ({
+        variant: 'dev',
+        value: 'v',
+        database: true,
+        blobs: false,
+      });
+      const res = await call(
+        new CarsMaster(storage),
+        'POST',
+        '/api/storage/check',
+      );
+      expect(res.status).toBe(500);
+      expect((await res.json()).blobs).toBe(false);
+    });
+
+    it('answers 500 with the error of the storage', async () => {
+      const storage = await memStorage();
+      storage.check = async () => {
+        throw new Error('no connection');
+      };
+      const res = await call(
+        new CarsMaster(storage),
+        'POST',
+        '/api/storage/check',
+      );
+      expect(res.status).toBe(500);
+      expect(await res.json()).toEqual({
+        variant: 'dev',
+        error: 'Error: no connection',
+      });
+    });
+
+    it('answers 503 without storage', async () => {
+      const res = await call(new CarsMaster(), 'POST', '/api/storage/check');
+      expect(res.status).toBe(503);
     });
   });
 
@@ -74,11 +144,8 @@ describe('CarsMaster', () => {
         writeHead: (s: number) => (status = s),
         end: () => undefined,
       };
-      new CarsMaster().handle(
-        { method: 'GET' } as never,
-        res as never,
-      );
-      expect(status).toBe(404);
+      new CarsMaster().handle({ method: 'GET' } as never, res as never);
+      expect(status).toBe(200);
     });
   });
 });
