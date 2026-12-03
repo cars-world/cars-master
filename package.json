@@ -1,6 +1,6 @@
 {
   "name": "@cars-world/cars-master",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Master data runtime of the cars example app",
   "homepage": "https://github.com/cars-world/cars-master",
   "bugs": "https://github.com/cars-world/cars-master/issues",
@@ -45,9 +45,10 @@
     "globals": "^17.15.0",
     "jsdoc": "^4.0.5",
     "read-pkg": "^10.1.0",
+    "socket.io-client": "4.8.4",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.74.0",
-    "vite": "^8.4.0",
+    "vite": "^8.4.1",
     "vite-node": "^6.0.0",
     "vite-plugin-dts": "^5.1.2",
     "vite-tsconfig-paths": "^6.1.1",
@@ -56,13 +57,15 @@
   },
   "packageManager": "pnpm@10.11.0",
   "dependencies": {
-    "@rljson/bs": "0.1.3",
+    "@rljson/bs": "0.1.4",
     "@rljson/bs-azure-blob": "0.1.1",
-    "@rljson/bs-fs": "0.2.2",
+    "@rljson/bs-fs": "0.2.3",
     "@rljson/edge": "0.0.3",
-    "@rljson/io": "0.0.91",
+    "@rljson/io": "0.0.92",
     "@rljson/io-mssql": "0.1.0",
-    "@rljson/io-sqlite-node": "1.0.13",
-    "@rljson/rljson": "0.0.92"
+    "@rljson/io-sqlite-node": "1.0.14",
+    "@rljson/rljson": "0.0.92",
+    "@rljson/server": "0.5.1",
+    "socket.io": "4.8.4"
   }
 }

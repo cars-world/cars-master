@@ -97,6 +97,21 @@ The runtime variant prepares its schema `cars` with `DbBasics.prepareDb`
 of `@rljson/io-mssql` and stores blobs with `BsAzureBlob` of
 `@rljson/bs-azure-blob`; the dev variant uses `IoSqliteNode` and `BsFs`.
 
+### Hub
+
+With `CARS_HUB=on` the master also serves `@rljson/server` on the same
+port, at the socket.io path `/api/socket.io`, on its own database and blob
+storage. A client of `@rljson/server` connects there and reads what the
+master stores; what the client writes stays on the client until the hub
+reads it, and the hub then keeps it in the storage of the master.
+
+| Variable | Meaning |
+| -------- | ------- |
+| `CARS_HUB` | `on` serves the hub; off otherwise |
+| `CARS_HUB_ROUTE` | flat route of the hub, `cars` by default |
+
+`hub(server)` returns the `Hub` once the storage is open.
+
 ## Container
 
 Build the container `cars-master` in the registry:
@@ -110,6 +125,8 @@ az acr build --registry crcarsdemo --image cars-master:<version>-<sha> .
 - The example world is written once into an empty database; a changed
   `world` does not change a database that holds one
 - The preview routes read without access control; they are read-only
+- The hub has no access control: whoever reaches it reads and lets the
+  hub read their data; switch it on only where that is acceptable
 
 ## Documentation
 

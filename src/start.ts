@@ -7,6 +7,7 @@
 import { Server } from 'node:http';
 
 import { CarsMaster, hello } from './cars-master.ts';
+import { Hub, hubCfg, hubPath } from './hub.ts';
 import { type Env, openStorage, type Storage, storageCfg } from './storage.ts';
 import { defaultWorldCfg, seedWorld, type WorldCfg } from './world.ts';
 
@@ -23,7 +24,8 @@ export const maxRetryDelayMs = 30000;
 export interface StartOptions {
   /**
    * The environment; `PORT` selects the port, `CARS_STORAGE` and the
-   * variables of {@link storageCfg} the storage. `process.env` by default
+   * variables of {@link storageCfg} the storage, `CARS_HUB` and
+   * `CARS_HUB_ROUTE` the hub of {@link hubCfg}. `process.env` by default
    */
   readonly env?: Env;
 
@@ -50,6 +52,17 @@ export interface StartOptions {
 }
 
 const readyOf = new WeakMap<Server, Promise<Storage | undefined>>();
+const hubOf = new WeakMap<Server, Hub>();
+
+/**
+ * The hub of a server {@link start} returned, once its storage is open and
+ * `CARS_HUB=on`
+ * @param server - A server {@link start} returned
+ * @returns The hub, or undefined
+ */
+export function hub(server: Server): Hub | undefined {
+  return hubOf.get(server);
+}
 
 /**
  * Resolves when the master of a server has opened its storage and seeded
@@ -66,6 +79,7 @@ export function ready(server: Server): Promise<Storage | undefined> {
  * answers while the database is still starting, then opens the storage,
  * tries again until it opens, and writes the example world into an empty
  * database. Until then the routes that need the storage answer 503.
+ * With `CARS_HUB=on` it then serves `@rljson/server` on the same port.
  * @param options - Environment, log, storage, name, greeting and world
  * @returns The listening server
  */
@@ -81,6 +95,7 @@ export async function start(options: StartOptions = {}): Promise<Server> {
   } = options;
   const port = env['PORT'] ? Number(env['PORT']) : defaultPort;
   const cfg = storageCfg(env);
+  const hubConfig = hubCfg(env);
   const master = new CarsMaster(undefined, greeting);
   const server = await master.listen(port);
   log(`${name} listens on port ${port}`);
@@ -113,6 +128,18 @@ export async function start(options: StartOptions = {}): Promise<Server> {
           `${name} ${seed.seeded ? 'seeded' : 'found'} ${seed.manufacturers} ` +
             `manufacturers and ${seed.catalogs} catalogs`,
         );
+        if (hubConfig.enabled) {
+          const started = await Hub.start(
+            server,
+            storage,
+            hubConfig.route,
+          ).catch(async (err: unknown) => {
+            await storage.close();
+            throw err;
+          });
+          hubOf.set(server, started);
+          log(`${name} serves the hub ${hubConfig.route} at ${hubPath}`);
+        }
         master.storage = storage;
         return storage;
       } catch (err) {
