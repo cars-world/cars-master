@@ -128,11 +128,19 @@ export async function start(options: StartOptions = {}): Promise<Server> {
           `${name} ${seed.seeded ? 'seeded' : 'found'} ${seed.manufacturers} ` +
             `manufacturers and ${seed.catalogs} catalogs`,
         );
-        master.storage = storage;
         if (hubConfig.enabled) {
-          hubOf.set(server, await Hub.start(server, storage, hubConfig.route));
+          const started = await Hub.start(
+            server,
+            storage,
+            hubConfig.route,
+          ).catch(async (err: unknown) => {
+            await storage.close();
+            throw err;
+          });
+          hubOf.set(server, started);
           log(`${name} serves the hub ${hubConfig.route} at ${hubPath}`);
         }
+        master.storage = storage;
         return storage;
       } catch (err) {
         log(

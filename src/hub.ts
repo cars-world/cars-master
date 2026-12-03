@@ -73,7 +73,11 @@ export class Hub {
     await server.init();
     const sockets = new SocketIoServer(http, { path: hubPath });
     sockets.on('connection', (socket) => {
-      void server.addSocket(new SocketIoBridge(socket));
+      // A client that fails to join is sent away; an unhandled rejection
+      // would end the process of the master
+      server
+        .addSocket(new SocketIoBridge(socket))
+        .catch(() => socket.disconnect(true));
     });
     const hub = new Hub(server, sockets);
 

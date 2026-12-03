@@ -6,7 +6,7 @@
 
 import { Server } from 'node:http';
 import { AddressInfo } from 'node:net';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { BsMem } from '@rljson/bs';
 import { IoMem } from '@rljson/io';
@@ -133,6 +133,54 @@ describe('the hub of start()', () => {
     expect(
       (await storage.io.readRows(where))[checkTableCfg.key]._data,
     ).toHaveLength(1);
+  });
+
+  it('closes the storage and tries again when the hub fails to start', async () => {
+    const messages: string[] = [];
+    const closed: string[] = [];
+    vi.spyOn(Hub, 'start').mockRejectedValueOnce(new Error('no hub'));
+    server = await start({
+      env: { PORT: '0', CARS_HUB: 'on' },
+      log: (m) => messages.push(m),
+      open: async (cfg) => {
+        const storage = await openMem(cfg);
+        const close = storage.close.bind(storage);
+        storage.close = async () => {
+          closed.push('closed');
+          await close();
+        };
+        return storage;
+      },
+      retryDelayMs: 1,
+    });
+    await ready(server);
+    expect(closed).toEqual(['closed']);
+    expect(messages).toContain(
+      'cars-master could not open its storage, tries again in 0.001 s: no hub',
+    );
+    expect(hub(server)).toBeInstanceOf(Hub);
+  });
+
+  it('sends a client away that fails to join', async () => {
+    server = await start({
+      env: { PORT: '0', CARS_HUB: 'on' },
+      log: () => {},
+      open: openMem,
+    });
+    await ready(server);
+    vi.spyOn(hub(server)!.server, 'addSocket').mockRejectedValueOnce(
+      new Error('cannot join'),
+    );
+    socket = connect(`http://localhost:${port(server)}`, {
+      path: hubPath,
+      forceNew: true,
+      transports: ['websocket'],
+      reconnection: false,
+    });
+    const reason = await new Promise((done) =>
+      socket!.on('disconnect', done),
+    );
+    expect(reason).toBe('io server disconnect');
   });
 
   it('disconnects its clients when the server closes', async () => {
