@@ -5,9 +5,12 @@
 // found in the LICENSE file in the root of this package.
 
 export { CarsMaster, hello } from './cars-master.ts';
+export { defaultHubRoute, Hub, hubCfg, hubPath } from './hub.ts';
+export type { HubCfg } from './hub.ts';
 export {
   defaultPort,
   defaultRetryDelayMs,
+  hub,
   maxRetryDelayMs,
   ready,
   start,

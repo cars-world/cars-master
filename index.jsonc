@@ -6,16 +6,18 @@
 
 {
   "name": "@cars-world/cars-master",
-  "summary": "Master data server of the cars example app, instantiated by the instance repos of each side; storage from CARS_STORAGE: dev (SQLite, local files) or azure (Azure SQL, Blob Storage, Entra ID); listens first, opens the storage with retries, seeds an example car world of @rljson/edge into an empty database; GET /, /api/hello, /health, POST /api/storage/check, GET /api/preview/catalogs[/<id>/cars]; published to GitHub Packages.",
+  "summary": "Master data server of the cars example app, instantiated by the instance repos of each side; storage from CARS_STORAGE: dev (SQLite, local files) or azure (Azure SQL, Blob Storage, Entra ID); listens first, opens the storage with retries, seeds an example car world of @rljson/edge into an empty database; GET /, /api/hello, /health, POST /api/storage/check, GET /api/preview/catalogs[/<id>/cars]; with CARS_HUB=on also @rljson/server on /api/socket.io; published to GitHub Packages.",
   "domain": [
     "master data of cars",
     "container cars-master, Node, uid 1000",
     "storage variants: io-sqlite-node + bs-fs, io-mssql + bs-azure-blob",
     "example car world: manufacturers, catalogs, cars with brands and prices",
+    "hub: @rljson/server over socket.io, CARS_HUB, CARS_HUB_ROUTE",
   ],
   "interfaces": {
     "uses": {
       "edge": "Edge.generate, EConfig",
+      "server": "Server, SocketIoBridge; Client (tests)",
       "io-mssql": "IoMssql, DbBasics.prepareDb, entraCfg",
       "bs-azure-blob": "BsAzureBlob.withEntra",
       "io-sqlite-node": "IoSqliteNode",

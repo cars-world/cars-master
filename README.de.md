@@ -97,6 +97,22 @@ aus `@rljson/io-mssql` vor und speichert Blobs mit `BsAzureBlob` aus
 `@rljson/bs-azure-blob`; die Dev-Variante nutzt `IoSqliteNode` und
 `BsFs`.
 
+### Hub
+
+Mit `CARS_HUB=on` bedient der Master zusätzlich `@rljson/server` auf
+demselben Port, unter dem socket.io-Pfad `/api/socket.io`, auf seiner
+eigenen Datenbank und seinem Blob-Speicher. Ein Client von
+`@rljson/server` verbindet sich dort und liest, was der Master speichert;
+was der Client schreibt, bleibt beim Client, bis der Hub es liest, und
+der Hub behält es dann im Speicher des Masters.
+
+| Variable | Bedeutung |
+| -------- | --------- |
+| `CARS_HUB` | `on` bedient den Hub; sonst aus |
+| `CARS_HUB_ROUTE` | flache Route des Hubs, standardmäßig `cars` |
+
+`hub(server)` liefert den `Hub`, sobald der Speicher offen ist.
+
 ## Container
 
 Den Container `cars-master` in der Registry bauen:
@@ -110,6 +126,8 @@ az acr build --registry crcarsdemo --image cars-master:<version>-<sha> .
 - Die Beispielwelt wird einmal in eine leere Datenbank geschrieben; eine
   geänderte `world` ändert eine Datenbank nicht, die schon eine hält
 - Die Vorschau-Routen lesen ohne Zugriffskontrolle; sie lesen nur
+- Der Hub hat keine Zugriffskontrolle: wer ihn erreicht, liest und lässt
+  den Hub seine Daten lesen; nur dort einschalten, wo das vertretbar ist
 
 ## Dokumentation
 

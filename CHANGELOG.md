@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Serve `@rljson/server` 0.5.1 with `CARS_HUB=on`: a `Hub` on the same
+  port at `/api/socket.io`, on the database and blob storage of the
+  master, beside the HTTP routes; `CARS_HUB_ROUTE` names its route,
+  `hub(server)` returns it
 - Listen before the storage opens: `/health` answers at once, the routes
   that need the storage answer 503 until it is open; a storage that does
   not open is tried again, from 2 s up to 30 s between attempts;
