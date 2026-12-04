@@ -1,2 +1,5 @@
 overrides:
+  "@rljson\/server": link:./.gg/ts_links/@rljson/server
+  "@rljson\/edge": link:./.gg/ts_links/@rljson/edge
   "eslint-plugin-tsdoc>@typescript-eslint/utils": "^8.60.1"
+  "@rljson\/db": link:./.gg/ts_links/@rljson/db
