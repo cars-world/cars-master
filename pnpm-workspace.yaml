@@ -3,3 +3,12 @@ overrides:
   "@rljson\/edge": link:./.gg/ts_links/@rljson/edge
   "eslint-plugin-tsdoc>@typescript-eslint/utils": "^8.60.1"
   "@rljson\/db": link:./.gg/ts_links/@rljson/db
+  "@rljson\/bs": link:./.gg/ts_links/@rljson/bs
+  "@rljson\/rljson": link:./.gg/ts_links/@rljson/rljson
+  "@rljson\/bs-azure-blob": link:./.gg/ts_links/@rljson/bs-azure-blob
+  "@rljson\/bs-fs": link:./.gg/ts_links/@rljson/bs-fs
+  "@rljson\/io": link:./.gg/ts_links/@rljson/io
+  "@rljson\/validate": link:./.gg/ts_links/@rljson/validate
+  "@rljson\/io-mssql": link:./.gg/ts_links/@rljson/io-mssql
+  "@rljson\/io-sqlite-node": link:./.gg/ts_links/@rljson/io-sqlite-node
+  "@rljson\/converter": link:./.gg/ts_links/@rljson/converter
