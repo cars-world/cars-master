@@ -24,8 +24,9 @@ export const maxRetryDelayMs = 30000;
 export interface StartOptions {
   /**
    * The environment; `PORT` selects the port, `CARS_STORAGE` and the
-   * variables of {@link storageCfg} the storage, `CARS_HUB` and
-   * `CARS_HUB_ROUTE` the hub of {@link hubCfg}. `process.env` by default
+   * variables of {@link storageCfg} the storage, `CARS_HUB`,
+   * `CARS_HUB_ROUTE` and `CARS_HUB_UPLOAD` the hub of {@link hubCfg}.
+   * `process.env` by default
    */
   readonly env?: Env;
 
@@ -133,12 +134,14 @@ export async function start(options: StartOptions = {}): Promise<Server> {
             server,
             storage,
             hubConfig.route,
+            hubConfig.upload ? {} : undefined,
           ).catch(async (err: unknown) => {
             await storage.close();
             throw err;
           });
           hubOf.set(server, started);
           log(`${name} serves the hub ${hubConfig.route} at ${hubPath}`);
+          if (hubConfig.upload) log(`${name} accepts uploads`);
         }
         master.storage = storage;
         return storage;

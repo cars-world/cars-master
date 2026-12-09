@@ -7,7 +7,7 @@
 import type { Server as HttpServer } from 'node:http';
 
 import { Route } from '@rljson/rljson';
-import { Server, SocketIoBridge } from '@rljson/server';
+import { Server, SocketIoBridge, type UploadOptions } from '@rljson/server';
 import { Server as SocketIoServer } from 'socket.io';
 
 import type { Env, Storage } from './storage.ts';
@@ -25,6 +25,9 @@ export interface HubCfg {
 
   /** The flat route of the hub; `CARS_HUB_ROUTE`, {@link defaultHubRoute} by default */
   readonly route: string;
+
+  /** Whether clients may upload into the storage; `CARS_HUB_UPLOAD=on` */
+  readonly upload: boolean;
 }
 
 /**
@@ -32,6 +35,7 @@ export interface HubCfg {
  *
  * - `CARS_HUB`: `on` serves the hub, anything else does not
  * - `CARS_HUB_ROUTE`: the flat route of the hub
+ * - `CARS_HUB_UPLOAD`: `on` lets clients upload, anything else does not
  * @param env - The environment
  * @returns The hub
  */
@@ -39,6 +43,7 @@ export function hubCfg(env: Env): HubCfg {
   return {
     enabled: env['CARS_HUB'] === 'on',
     route: env['CARS_HUB_ROUTE'] || defaultHubRoute,
+    upload: env['CARS_HUB_UPLOAD'] === 'on',
   };
 }
 
@@ -49,6 +54,10 @@ export function hubCfg(env: Env): HubCfg {
  * and the blob storage of the master. What a client writes stays on the
  * client until the hub reads it; the hub then keeps it in the storage of
  * the master. The HTTP routes of the master stay as they are.
+ *
+ * With uploads on, a client writes rows into the storage of the master in
+ * bounded batches, and a ref it announces is relayed only once the storage
+ * holds everything under it (the option `upload` of `@rljson/server`).
  */
 export class Hub {
   private constructor(
@@ -62,14 +71,21 @@ export class Hub {
    * @param http - The HTTP server of the master
    * @param storage - The database and the blob storage of the master
    * @param route - The flat route of the hub
+   * @param upload - The limits of uploads; no uploads when undefined
    * @returns The hub
    */
   static async start(
     http: HttpServer,
     storage: Storage,
     route: string = defaultHubRoute,
+    upload?: UploadOptions,
   ): Promise<Hub> {
-    const server = new Server(Route.fromFlat(route), storage.io, storage.bs);
+    const server = new Server(
+      Route.fromFlat(route),
+      storage.io,
+      storage.bs,
+      upload ? { upload } : {},
+    );
     await server.init();
     const sockets = new SocketIoServer(http, { path: hubPath });
     sockets.on('connection', (socket) => {

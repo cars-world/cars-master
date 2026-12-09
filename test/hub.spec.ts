@@ -9,6 +9,7 @@ import { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { BsMem } from '@rljson/bs';
+import { hip } from '@rljson/hash';
 import { IoMem } from '@rljson/io';
 import { Route } from '@rljson/rljson';
 import { Client, SocketIoBridge } from '@rljson/server';
@@ -55,7 +56,11 @@ const clientOf = async (server: Server, route = defaultHubRoute) => {
 
 describe('hubCfg()', () => {
   it('serves no hub by default', () => {
-    expect(hubCfg({})).toEqual({ enabled: false, route: defaultHubRoute });
+    expect(hubCfg({})).toEqual({
+      enabled: false,
+      route: defaultHubRoute,
+      upload: false,
+    });
     expect(hubCfg({ CARS_HUB: 'yes' }).enabled).toBe(false);
   });
 
@@ -63,7 +68,15 @@ describe('hubCfg()', () => {
     expect(hubCfg({ CARS_HUB: 'on', CARS_HUB_ROUTE: 'origin' })).toEqual({
       enabled: true,
       route: 'origin',
+      upload: false,
     });
+  });
+
+  it('lets clients upload with CARS_HUB_UPLOAD=on', () => {
+    expect(hubCfg({ CARS_HUB: 'on', CARS_HUB_UPLOAD: 'on' }).upload).toBe(true);
+    expect(hubCfg({ CARS_HUB: 'on', CARS_HUB_UPLOAD: 'yes' }).upload).toBe(
+      false,
+    );
   });
 });
 
@@ -133,6 +146,52 @@ describe('the hub of start()', () => {
     expect(
       (await storage.io.readRows(where))[checkTableCfg.key]._data,
     ).toHaveLength(1);
+  });
+
+  it('takes uploads into the storage with CARS_HUB_UPLOAD=on', async () => {
+    const messages: string[] = [];
+    server = await start({
+      env: { PORT: '0', CARS_HUB: 'on', CARS_HUB_UPLOAD: 'on' },
+      log: (m) => messages.push(m),
+      open: openMem,
+    });
+    const storage = (await ready(server))!;
+    expect(messages).toContain('cars-master accepts uploads');
+
+    const c = await clientOf(server);
+    socket = c.socket;
+    const master = c.client.peerStores.io!;
+    const row = hip({ value: 'uploaded' });
+
+    // Announced before its row is there: held back, the row named missing
+    const early = await c.client.announce(row._hash);
+    expect(early).toEqual({
+      r: row._hash,
+      held: false,
+      missing: [{ hash: row._hash }],
+    });
+
+    // Written into the storage of the master, then held
+    await master.createOrExtendTable({ tableCfg: checkTableCfg });
+    await master.write({
+      data: { [checkTableCfg.key]: { _type: 'components', _data: [row] } },
+    });
+    const where = { table: checkTableCfg.key, where: { value: 'uploaded' } };
+    expect(
+      (await storage.io.readRows(where))[checkTableCfg.key]._data,
+    ).toHaveLength(1);
+    expect(await c.client.announce(row._hash)).toEqual({
+      r: row._hash,
+      held: true,
+    });
+
+    // A batch above the limits is refused
+    const many = Array.from({ length: 1001 }, (_, i) => ({ value: `v${i}` }));
+    await expect(
+      master.write({
+        data: { [checkTableCfg.key]: { _type: 'components', _data: many } },
+      }),
+    ).rejects.toMatchObject({ message: expect.stringMatching(/1001 rows/) });
   });
 
   it('closes the storage and tries again when the hub fails to start', async () => {
