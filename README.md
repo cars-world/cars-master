@@ -109,6 +109,13 @@ reads it, and the hub then keeps it in the storage of the master.
 | -------- | ------- |
 | `CARS_HUB` | `on` serves the hub; off otherwise |
 | `CARS_HUB_ROUTE` | flat route of the hub, `cars` by default |
+| `CARS_HUB_UPLOAD` | `on` takes uploads; off otherwise |
+
+With `CARS_HUB_UPLOAD=on` the hub takes uploads, e.g. of
+`@rljson/uploader`: a client writes rows into the storage of the master in
+batches of at most 1000 rows and 900 kB, may not change a table
+definition, and a ref it announces is relayed only once the storage holds
+everything under it (the option `upload` of `@rljson/server`).
 
 `hub(server)` returns the `Hub` once the storage is open.
 

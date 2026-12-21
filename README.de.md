@@ -110,6 +110,14 @@ der Hub behält es dann im Speicher des Masters.
 | -------- | --------- |
 | `CARS_HUB` | `on` bedient den Hub; sonst aus |
 | `CARS_HUB_ROUTE` | flache Route des Hubs, standardmäßig `cars` |
+| `CARS_HUB_UPLOAD` | `on` nimmt Uploads an; sonst aus |
+
+Mit `CARS_HUB_UPLOAD=on` nimmt der Hub Uploads an, z. B. von
+`@rljson/uploader`: Ein Client schreibt Zeilen in Stapeln von höchstens
+1000 Zeilen und 900 kB in den Speicher des Masters, darf keine
+Tabellendefinition ändern, und eine angekündigte Ref wird erst
+weitergegeben, wenn der Speicher alles darunter hat (die Option `upload`
+von `@rljson/server`).
 
 `hub(server)` liefert den `Hub`, sobald der Speicher offen ist.
 

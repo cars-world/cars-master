@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Take uploads with `CARS_HUB_UPLOAD=on`: the hub runs with the option
+  `upload` of `@rljson/server`, bounded batches into the storage and a
+  ref relayed only once the storage holds everything under it
 - Serve `@rljson/server` 0.5.1 with `CARS_HUB=on`: a `Hub` on the same
   port at `/api/socket.io`, on the database and blob storage of the
   master, beside the HTTP routes; `CARS_HUB_ROUTE` names its route,
