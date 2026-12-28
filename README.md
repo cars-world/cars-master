@@ -109,7 +109,7 @@ reads it, and the hub then keeps it in the storage of the master.
 | -------- | ------- |
 | `CARS_HUB` | `on` serves the hub; off otherwise |
 | `CARS_HUB_ROUTE` | flat route of the hub, `cars` by default |
-| `CARS_HUB_UPLOAD` | `on` takes uploads; off otherwise |
+| `CARS_HUB_UPLOAD` | `on` takes whole uploads, within limits; off otherwise |
 
 With `CARS_HUB_UPLOAD=on` the hub takes uploads, e.g. of
 `@rljson/uploader`: a client writes rows into the storage of the master in
@@ -132,8 +132,9 @@ az acr build --registry crcarsdemo --image cars-master:<version>-<sha> .
 - The example world is written once into an empty database; a changed
   `world` does not change a database that holds one
 - The preview routes read without access control; they are read-only
-- The hub has no access control: whoever reaches it reads and lets the
-  hub read their data; switch it on only where that is acceptable
+- The hub has no access control: whoever reaches it reads, writes rows
+  into the storage, also with uploads off, and lets the hub read their
+  data; switch it on only where that is acceptable
 
 ## Documentation
 

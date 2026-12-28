@@ -110,7 +110,7 @@ der Hub behält es dann im Speicher des Masters.
 | -------- | --------- |
 | `CARS_HUB` | `on` bedient den Hub; sonst aus |
 | `CARS_HUB_ROUTE` | flache Route des Hubs, standardmäßig `cars` |
-| `CARS_HUB_UPLOAD` | `on` nimmt Uploads an; sonst aus |
+| `CARS_HUB_UPLOAD` | `on` nimmt ganze Uploads an, mit Grenzen; sonst aus |
 
 Mit `CARS_HUB_UPLOAD=on` nimmt der Hub Uploads an, z. B. von
 `@rljson/uploader`: Ein Client schreibt Zeilen in Stapeln von höchstens
@@ -134,8 +134,9 @@ az acr build --registry crcarsdemo --image cars-master:<version>-<sha> .
 - Die Beispielwelt wird einmal in eine leere Datenbank geschrieben; eine
   geänderte `world` ändert eine Datenbank nicht, die schon eine hält
 - Die Vorschau-Routen lesen ohne Zugriffskontrolle; sie lesen nur
-- Der Hub hat keine Zugriffskontrolle: wer ihn erreicht, liest und lässt
-  den Hub seine Daten lesen; nur dort einschalten, wo das vertretbar ist
+- Der Hub hat keine Zugriffskontrolle: wer ihn erreicht, liest,
+  schreibt Zeilen in den Speicher, auch wenn Uploads aus sind, und lässt den
+  Hub seine Daten lesen; nur dort einschalten, wo das vertretbar ist
 
 ## Dokumentation
 
